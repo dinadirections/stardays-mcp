@@ -3,21 +3,16 @@
   "name": "app.stardays/star-days",
   "title": "Star Days",
   "description": "A simple habit tracker: put a star on the days you choose and see your month.",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "websiteUrl": "https://stardays.app",
-  "remotes": [
-    {
-      "type": "streamable-http",
-      "url": "https://mcp.stardays.app/mcp"
-    }
-  ],
+  "repository": {
+    "url": "https://github.com/dinadirections/stardays-mcp",
+    "source": "github"
+  },
   "icons": [
-    {
-      "src": "https://mcp.stardays.app/icon.png",
-      "mimeType": "image/png",
-      "sizes": [
-        "192x192"
-      ]
-    }
+    { "src": "https://mcp.stardays.app/icon.png", "mimeType": "image/png", "sizes": ["192x192"] }
+  ],
+  "remotes": [
+    { "type": "streamable-http", "url": "https://mcp.stardays.app/mcp" }
   ]
 }
