@@ -1,0 +1,28 @@
+{
+  "name": "stardays-worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local --port 8787",
+    "migrate:local": "wrangler d1 migrations apply stardays --local",
+    "test": "node test-e2e.mjs",
+    "build:widget": "node build-widget.mjs",
+    "test:widget": "node test-widget.mjs",
+    "stats": "node stats.mjs",
+    "migrate:remote": "wrangler d1 migrations apply stardays --remote"
+  },
+  "dependencies": {
+    "@cloudflare/workers-oauth-provider": "1.2.4",
+    "@modelcontextprotocol/ext-apps": "2.0.4",
+    "@modelcontextprotocol/server": "2.4.0",
+    "agents": "0.33.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "esbuild": "0.28.2",
+    "jsdom": "31.0.1",
+    "wrangler": "4.162.0"
+  }
+}

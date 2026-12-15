@@ -1,0 +1,9 @@
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS marks (
+  user_id TEXT NOT NULL,
+  day TEXT NOT NULL,
+  PRIMARY KEY (user_id, day)
+);

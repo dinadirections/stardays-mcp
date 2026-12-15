@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Star Days</title>
+<style>
+:root{--sd-bg:transparent;--sd-card:#ffffff;--sd-ink:#1B2430;--sd-mute:#6B7686;--sd-line:#DCE2EC;--sd-cell:#F5F7FA;--sd-star:#F2B01E;--sd-acc:#3D4FD8;color-scheme:light}
+:root[data-theme="dark"]{--sd-card:#1B212B;--sd-ink:#EEF1F6;--sd-mute:#8C97A8;--sd-line:#2A3340;--sd-cell:#222A36;--sd-star:#F6C244;--sd-acc:#8C9BFF;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--sd-bg);color:var(--color-text-primary,var(--sd-ink));font-family:var(--font-sans,system-ui,-apple-system,"Segoe UI",sans-serif)}
+main{max-width:440px;margin:0 auto;padding:12px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{margin:0;font-size:1.25rem;font-weight:700;letter-spacing:-.01em}
+.sub{margin:2px 0 0;color:var(--sd-mute);font-size:.9rem}
+.nav{display:flex;gap:6px}
+.nav button{width:40px;height:40px;border-radius:50%;border:1px solid var(--sd-line);background:var(--sd-card);color:var(--sd-ink);font:inherit;font-size:1.2rem;cursor:pointer}
+.dow,.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.dow{margin:14px 0 6px;color:var(--sd-mute);font-size:.75rem;text-align:center}
+.cell{position:relative;aspect-ratio:1;min-height:44px;border:1px solid var(--sd-line);border-radius:10px;background:var(--sd-cell);color:var(--sd-ink);font:inherit;font-size:.9rem;text-align:left;padding:5px 6px;cursor:pointer}
+.cell.blank{visibility:hidden;pointer-events:none;border:0}
+.cell.today{border:2px solid var(--sd-acc);font-weight:700}
+.cell:disabled{opacity:.45;cursor:default}
+.cell svg{position:absolute;top:4px;right:4px;width:14px;height:14px;fill:var(--sd-star);display:none}
+.cell[aria-pressed="true"] svg{display:block}
+.cell:focus-visible,.nav button:focus-visible{outline:3px solid var(--sd-acc);outline-offset:2px}
+.msg{min-height:1.2em;margin:10px 0 0;color:var(--sd-mute);font-size:.85rem}
+.msg.err{color:#C0392B}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1 id="title">Star Days</h1><p class="sub" id="count">Loading your calendar&hellip;</p></div>
+    <div class="nav">
+      <button id="prev" aria-label="Previous month" type="button">&#8249;</button>
+      <button id="next" aria-label="Next month" type="button">&#8250;</button>
+    </div>
+  </header>
+  <div class="dow" aria-hidden="true"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
+  <div class="grid" id="grid"></div>
+  <p class="msg" id="msg" role="status" aria-live="polite">Tap a day to add or remove a star.</p>
+</main>
+<script>/*__SCRIPT__*/</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+# dependencies and local state
+node_modules/
+.wrangler/
+.dev.vars*
+.env*
+
+# generated at build time from widget/ (wrangler runs build-widget.mjs)
+src/widget-html.ts
+
+# keys: never commit
+*.pem
+*.key
+
+# personal working notes
+CLAUDE.md
+REGISTRY.md
+
+.DS_Store

@@ -1,0 +1,37 @@
+{
+  "name": "stardays-mcp",
+  "main": "src/index.ts",
+  "preview_urls": false,
+  "routes": [
+    {
+      "pattern": "mcp.stardays.app",
+      "custom_domain": true
+    }
+  ],
+  "triggers": { "crons": ["17 9 * * *"] },
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": [
+    "nodejs_compat",
+    "global_fetch_strictly_public"
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "OAUTH_KV",
+      "id": "a0c630affcc849d3a943ee2d8f77bf05"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "stardays",
+      "database_id": "26c332ce-ea1b-4e47-aa95-fbabac43ee1a",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    "BASE_URL": "https://mcp.stardays.app",
+    "TIMEZONE": "America/New_York",
+    "OPENAI_CHALLENGE_TOKEN": "fg0e6W0jeAlrzmZbsmVBkVGtc4Rm5db_nbsM9a-S7gE",
+    "REVIEWER_USERNAME": "stardays-reviewer"
+  }
+}
