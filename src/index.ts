@@ -22,12 +22,34 @@ interface Env {
 type Props = { userId: string; client?: string };
 
 // ---- Anonymous usage log (see migrations/0002_events.sql). Never throws: logging must not break the app. ----
-async function logEvent(env: Env, e: { kind: string; tool?: string; userId?: string; client?: string; ok?: boolean }) {
+type LogEntry = { kind: string; tool?: string; userId?: string; client?: string; ok?: boolean; ms?: number; dayOffset?: number | null; agent?: string };
+async function logEvent(env: Env, e: LogEntry) {
   try {
-    await env.DB.prepare("INSERT INTO events (ts, kind, tool, user_id, client, ok) VALUES (?, ?, ?, ?, ?, ?)")
-      .bind(Date.now(), e.kind, e.tool ?? null, e.userId ?? null, e.client ?? null, e.ok === undefined ? null : e.ok ? 1 : 0)
+    await env.DB.prepare("INSERT INTO events (ts, kind, tool, user_id, client, ok, ms, day_offset, agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .bind(Date.now(), e.kind, e.tool ?? null, e.userId ?? null, e.client ?? null, e.ok === undefined ? null : e.ok ? 1 : 0,
+        e.ms ?? null, e.dayOffset ?? null, e.agent ?? null)
       .run();
   } catch {}
+}
+// Days between the starred day and today (0 = today, 1 = yesterday). Null when the day is missing or invalid.
+function dayOffset(day: unknown, tz: string): number | null {
+  const today = Date.parse(todayIn(tz) + "T00:00:00Z");
+  const d = typeof day === "string" ? Date.parse(day + "T00:00:00Z") : today;
+  if (Number.isNaN(d)) return null;
+  return Math.round((today - d) / 86400000);
+}
+// Coarse labels for known bots and directory checkers, from the User-Agent. People are never labelled or logged here.
+const AGENTS: [RegExp, string][] = [
+  [/glama/i, "glama"], [/mcptry/i, "mcptry"], [/smithery/i, "smithery"], [/pulsemcp/i, "pulsemcp"],
+  [/uptimerobot|betterstack|better uptime|pingdom|statuscake|hetrix|freshping/i, "uptime"],
+  [/googlebot|google-inspectiontool|googleother/i, "google"], [/bingbot|bingpreview/i, "bing"],
+  [/gptbot|oai-searchbot|chatgpt-user|openai/i, "openai"], [/claudebot|claude-user|claude-searchbot|anthropic/i, "anthropic"],
+  [/mcp-inspector/i, "mcp-inspector"], [/bot|crawler|spider|crawl|scan/i, "other-bot"],
+];
+function agentLabel(ua: string | null): string | null {
+  if (!ua) return null;
+  for (const [re, label] of AGENTS) if (re.test(ua)) return label;
+  return null;
 }
 function clientLabel(redirectUri: string): string {
   try {
@@ -100,12 +122,17 @@ function buildServer(env: Env): McpServer {
   // Wraps a tool handler so every call is counted. The tool's name, description and inputs are unchanged.
   const logged = <A,>(tool: string, fn: (a: A) => Promise<any>) => async (a: A) => {
     let ok = true;
+    const start = Date.now();
     try { return await fn(a); } catch (err) { ok = false; throw err; }
     finally {
       const p = getMcpAuthContext()?.props as Props | undefined;
       // After "delete all", don't leave the account id behind in the log.
       const userId = tool === "star_calendar_delete_all" && ok ? undefined : p?.userId;
-      await logEvent(env, { kind: "tool", tool, userId, client: p?.client ?? "unknown", ok });
+      const starsADay = tool === "star_calendar_add" || tool === "star_calendar_remove";
+      await logEvent(env, {
+        kind: "tool", tool, userId, client: p?.client ?? "unknown", ok, ms: Date.now() - start,
+        dayOffset: starsADay ? dayOffset((a as { day?: unknown })?.day, env.TIMEZONE) : null,
+      });
     }
   };
 
@@ -384,8 +411,20 @@ function providerFor(env: Env): OAuthProvider<Env> {
 }
 
 export default {
-  fetch(request: Request, env: Env, ctx: ExecutionContext) {
-    return providerFor(env).fetch(request, env, ctx);
+  async fetch(request: Request, env: Env, ctx: ExecutionContext) {
+    const res = await providerFor(env).fetch(request, env, ctx);
+    // Count visits from known bots and directory checkers (e.g. Glama checking the server). Signed-in assistant
+    // traffic is already logged per tool call, and uptime pings are skipped so they don't flood the log.
+    const agent = agentLabel(request.headers.get("User-Agent"));
+    if (agent && agent !== "uptime") {
+      const path = new URL(request.url).pathname;
+      const area = path === "/mcp" ? "mcp" : path === "/" ? "home" : path.startsWith("/.well-known") ? "well-known"
+        : /favicon|icon|apple-touch/.test(path) ? "icon" : path.startsWith("/oauth") || path === "/authorize" ? "oauth" : "other";
+      if (!(area === "mcp" && res.status < 400)) {
+        ctx.waitUntil(logEvent(env, { kind: "probe", tool: area, agent, ok: res.status < 400 }));
+      }
+    }
+    return res;
   },
   // Daily: delete usage-log entries older than LOG_RETENTION_DAYS (promised in the privacy policy).
   async scheduled(_event: ScheduledEvent, env: Env) {

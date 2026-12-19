@@ -83,3 +83,44 @@ show("Which tools", q(`SELECT tool, SUM(ok = 1) AS succeeded, SUM(ok = 0) AS ref
 show("Stars per account", q(`SELECT CASE WHEN n = 1 THEN '1 star' WHEN n <= 6 THEN '2 to 6' WHEN n <= 29 THEN '7 to 29' ELSE '30+' END AS stars, COUNT(*) AS accounts
   FROM (SELECT user_id, COUNT(*) AS n FROM marks WHERE user_id != ${R} GROUP BY user_id)
   GROUP BY stars ORDER BY MIN(n)`), "all time");
+
+// ---- Added Dec 18: reviewer activity, speed, backfilling, directory checks, retention ----
+show("Reviewer activity", q(`SELECT datetime(ts/1000,'unixepoch','-5 hours') AS when_eastern, kind, COALESCE(tool,'') AS tool, client,
+  CASE ok WHEN 1 THEN 'ok' WHEN 0 THEN 'failed' ELSE '' END AS result
+  FROM events WHERE (user_id = ${R} OR kind = 'reviewer_signin') AND ts >= ${d30}
+  ORDER BY ts DESC LIMIT 40`), "last 30 days, newest first, Eastern time");
+
+show("Tool speed", q(`SELECT tool, COUNT(ms) AS timed_calls, CAST(AVG(ms) AS INTEGER) AS avg_ms, MAX(ms) AS slowest_ms
+  FROM events WHERE kind = 'tool' AND ms IS NOT NULL AND ts >= ${d30}
+  GROUP BY tool ORDER BY avg_ms DESC`), "last 30 days, includes reviewers");
+
+show("When stars are added", q(`SELECT CASE WHEN day_offset = 0 THEN 'today' WHEN day_offset = 1 THEN 'yesterday'
+  WHEN day_offset <= 7 THEN '2 to 7 days back' ELSE 'older' END AS starred_day, COUNT(*) AS adds
+  FROM events WHERE kind = 'tool' AND tool = 'star_calendar_add' AND ok = 1 AND day_offset IS NOT NULL
+  AND (user_id IS NULL OR user_id != ${R}) AND ts >= ${d30}
+  GROUP BY starred_day ORDER BY MIN(day_offset)`), "last 30 days: live use vs catching up");
+
+show("Directory and bot checks", q(`SELECT agent, tool AS area, COUNT(*) AS hits, SUM(ok = 0) AS failed,
+  datetime(MAX(ts)/1000,'unixepoch','-5 hours') AS last_seen_eastern
+  FROM events WHERE kind = 'probe' AND ts >= ${d30}
+  GROUP BY agent, area ORDER BY hits DESC`), "last 30 days; uptime pings are not logged");
+
+show("Weekly active accounts", q(`SELECT date(ts/1000,'unixepoch','-5 hours','weekday 1','-7 days') AS week_starting,
+  COUNT(DISTINCT user_id) AS active_accounts, COUNT(*) AS actions
+  FROM events WHERE kind = 'tool' AND user_id IS NOT NULL AND user_id != ${R} AND ts >= ${now - 56 * DAY}
+  GROUP BY week_starting ORDER BY week_starting`), "last 8 weeks");
+
+{
+  const rows = q(`SELECT user_id, day FROM marks WHERE user_id != ${R} ORDER BY user_id, day`);
+  const best = new Map();
+  let prevUser = null, prevDay = null, run = 0;
+  for (const r of rows) {
+    const d = Date.parse(r.day + "T00:00:00Z");
+    run = r.user_id === prevUser && d - prevDay === DAY ? run + 1 : 1;
+    best.set(r.user_id, Math.max(best.get(r.user_id) ?? 0, run));
+    prevUser = r.user_id; prevDay = d;
+  }
+  const buckets = { "1 day": 0, "2 to 6 days": 0, "7 to 29 days": 0, "30+ days": 0 };
+  for (const b of best.values()) buckets[b === 1 ? "1 day" : b <= 6 ? "2 to 6 days" : b <= 29 ? "7 to 29 days" : "30+ days"]++;
+  show("Longest streak per account", Object.entries(buckets).filter(([, n]) => n).map(([longest_streak, accounts]) => ({ longest_streak, accounts })), "all time");
+}
