@@ -142,7 +142,7 @@ function buildServer(env: Env): McpServer {
       title: "Add a star",
       description: "Use this when the user wants to put a star on a day in their Star Days calendar to mark it done, for example 'star today', 'mark yesterday', or 'I did it today'. There is one calendar per person and it does not store habit names, so do not ask which habit. Not for scheduling meetings, events, or reminders. Not allowed for future days. Safe to repeat: starring an already starred day changes nothing. Star Days sends no reminders and stores no goals or times.",
       inputSchema: z.object({ day: z.string().optional().describe("The day as YYYY-MM-DD. Omit for today. Pass the user's local date if you know it.") }),
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      annotations: { title: "Add a star", readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     logged("star_calendar_add", async ({ day }: { day?: string }) => {
       const d = checkDay(day, env.TIMEZONE);
@@ -157,7 +157,7 @@ function buildServer(env: Env): McpServer {
       title: "Remove a star",
       description: "Use this when the user wants to undo or remove a star from a day in their Star Days calendar, for example 'undo today\'s star' or 'I starred the wrong day'. Does nothing if that day has no star. Not for deleting calendar events.",
       inputSchema: z.object({ day: z.string().optional().describe("The day as YYYY-MM-DD. Omit for today. Pass the user's local date if you know it.") }),
-      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+      annotations: { title: "Remove a star", readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
     },
     logged("star_calendar_remove", async ({ day }: { day?: string }) => {
       const d = checkDay(day, env.TIMEZONE);
@@ -173,7 +173,7 @@ function buildServer(env: Env): McpServer {
       description:
         "Use this when the user explicitly asks to delete all of their Star Days data or to wipe their calendar completely, for example 'delete all my Star Days data'. Permanently deletes every star and the user's Star Days account record. Not for deleting a single star, use star_calendar_remove for that. Ask the user to confirm before calling, and pass confirm as true only after they have.",
       inputSchema: z.object({ confirm: z.boolean().describe("Must be true. Pass true only after the user has explicitly confirmed they want everything deleted.") }),
-      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+      annotations: { title: "Delete all my data", readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
     },
     logged("star_calendar_delete_all", async ({ confirm }: { confirm: boolean }) => {
       if (confirm !== true) throw new Error("Deletion was not confirmed. Ask the user to confirm first.");
@@ -198,7 +198,7 @@ function buildServer(env: Env): McpServer {
         year: z.number().int().optional().describe("Four-digit year. Omit for the current year."),
         month: z.number().int().min(1).max(12).optional().describe("Month number 1 to 12. Omit for the current month."),
       }),
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      annotations: { title: "Get a month", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       _meta: { ui: { resourceUri: CALENDAR_URI } },
     },
     logged("star_calendar_get_month", async ({ year, month }: { year?: number; month?: number }) => {
